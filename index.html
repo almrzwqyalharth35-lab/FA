@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FA — منصة مشاركة الملفات</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312161f'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='%23e6eaf2' font-family='Arial,sans-serif' font-size='26' font-weight='800'%3EFA%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0d12; --surface: #12161f; --surface-2: #171c28;
+      --border: #252c3b; --border-subtle: #1e2431; --text: #e6eaf2;
+      --muted: #8b95a7; --accent: #3b82f6; --accent-hover: #2563eb;
+      --admin: #10b981; --owner: #eab308; --danger: #ef4444; --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.55; }
+    .announce { background: #171b24; border-bottom: 1px solid var(--border); padding: 9px 20px; font-size: 0.85rem; display: none; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+    .announce.show { display: flex; }
+    .announce .tag { background: rgba(234,179,8,.16); color: var(--owner); border: 1px solid rgba(234,179,8,.35); padding: 1px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    header { position: sticky; top: 0; z-index: 40; background: rgba(11,13,18,.94); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+    .nav { max-width: 1240px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+    .brand-mark { width: 38px; height: 38px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border); display: grid; place-items: center; font-weight: 800; }
+    .brand-title { font-weight: 800; font-size: 1.1rem; }
+    .brand-sub { font-size: 0.74rem; color: var(--muted); display: block; margin-top: -3px; }
+    .search { flex: 1; max-width: 420px; position: relative; }
+    .search input { width: 100%; padding: 9px 38px 9px 14px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); color: var(--text); font-size: 0.9rem; outline: none; }
+    .search input:focus { border-color: var(--accent); }
+    .search span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    button { font-family: inherit; cursor: pointer; border-radius: 9px; font-weight: 600; transition: .16s ease; }
+    .btn { padding: 8px 13px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { background: #202737; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.35); color: #fca5a5; }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-staff { background: rgba(234,179,8,.12); border-color: rgba(234,179,8,.35); color: #fde047; }
+    .user-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 0.82rem; }
+    .role-badge { font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; font-weight: 700; }
+    .role-owner { background: rgba(234,179,8,.16); color: var(--owner); border: 1px solid rgba(234,179,8,.35); }
+    .role-admin { background: rgba(16,185,129,.16); color: var(--admin); border: 1px solid rgba(16,185,129,.35); }
+    .role-verified { background: rgba(59,130,246,.16); color: #93c5fd; border: 1px solid rgba(59,130,246,.35); }
+    .role-banned { background: rgba(239,68,68,.16); color: #fca5a5; border: 1px solid rgba(239,68,68,.35); }
+    main { max-width: 1240px; margin: 0 auto; padding: 24px 20px 64px; }
+    .top-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .top-bar h2 { font-size: 1.2rem; font-weight: 800; }
+    .top-bar p { font-size: 0.86rem; color: var(--muted); }
+    .metrics { display: flex; gap: 10px; flex-wrap: wrap; }
+    .metric { background: var(--bg); border: 1px solid var(--border-subtle); padding: 8px 14px; border-radius: 9px; min-width: 96px; text-align: center; }
+    .metric strong { display: block; font-size: 1.05rem; }
+    .metric span { font-size: 0.73rem; color: var(--muted); }
+    .filters { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .cats { display: flex; gap: 6px; flex-wrap: wrap; }
+    .cat { padding: 6px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 0.83rem; }
+    .cat.active { background: var(--surface-2); color: var(--text); border-color: var(--accent); }
+    select { padding: 7px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--text); font-size: 0.84rem; outline: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+    .card.pinned { border-color: rgba(234,179,8,.5); }
+    .thumb { height: 150px; background: var(--surface-2); position: relative; display: grid; place-items: center; cursor: pointer; overflow: hidden; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb-ext, .thumb-cat { position: absolute; top: 9px; background: rgba(11,13,18,.86); border: 1px solid var(--border); padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; }
+    .thumb-ext { left: 9px; font-weight: 700; }
+    .thumb-cat { right: 9px; color: var(--muted); }
+    .thumb-pin { position: absolute; bottom: 9px; right: 9px; background: var(--owner); color: #0b0d12; padding: 2px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: 800; }
+    .card-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 6px; cursor: pointer; }
+    .card-title { font-size: 0.98rem; font-weight: 700; }
+    .card-desc { font-size: 0.84rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-foot { margin-top: auto; padding-top: 9px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; font-size: 0.77rem; color: var(--muted); }
+    .card-actions { display: flex; gap: 6px; padding: 0 14px 14px; }
+    .card-actions .btn-dl { flex: 1; justify-content: center; }
+    .empty { grid-column: 1 / -1; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); padding: 54px 20px; text-align: center; color: var(--muted); }
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; place-items: center; padding: 16px; z-index: 100; }
+    .overlay.open { display: grid; }
+    .modal { width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+    .modal.lg { max-width: 840px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border-subtle); }
+    .modal-head h3 { font-size: 1.08rem; font-weight: 800; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 5px; }
+    .field input, .field select, .field textarea { width: 100%; padding: 9px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); color: var(--text); font-size: 0.88rem; outline: none; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+    .field textarea { min-height: 78px; resize: vertical; }
+    .drop { border: 1px dashed var(--border); background: var(--bg); border-radius: 9px; padding: 14px; text-align: center; cursor: pointer; font-size: 0.86rem; }
+    .preview { width: 100%; max-height: 150px; object-fit: cover; border-radius: 8px; margin-top: 8px; display: none; }
+    .detail-img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 9px; margin-bottom: 12px; }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .stat-box { background: var(--bg); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 9px; text-align: center; }
+    .stat-box strong { display: block; font-size: 1rem; }
+    .stat-box span { font-size: 0.75rem; color: var(--muted); }
+    .comments-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+    .comment-item { background: var(--bg); border: 1px solid var(--border-subtle); border-radius: 9px; padding: 10px 12px; margin-bottom: 8px; }
+    .comment-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.8rem; margin-bottom: 4px; }
+    .comment-text { font-size: 0.87rem; white-space: pre-wrap; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab { padding: 7px 12px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); font-size: 0.83rem; }
+    .tab.active { background: var(--surface-2); color: var(--text); border-color: var(--accent); }
+    .row-card { background: var(--bg); border: 1px solid var(--border-subtle); border-radius: 9px; padding: 11px 13px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .row-card h4 { font-size: 0.9rem; }
+    .row-card p { font-size: 0.79rem; color: var(--muted); }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 10px 18px; border-radius: 999px; font-size: 0.86rem; font-weight: 600; opacity: 0; transition: .25s ease; z-index: 250; }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .btn-google { width: 100%; padding: 10px 14px; background: #fff; color: #111827; border: none; font-weight: 700; font-size: 0.9rem; }
+    .mode-note { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="announce" id="announceBar"><span class="tag">إعلان</span><span id="announceText"></span></div>
+  <header>
+    <div class="nav">
+      <a href="#" class="brand"><div class="brand-mark">FA</div><div><span class="brand-title">FA</span><span class="brand-sub" id="modeLabel">منصة مشاركة الملفات</span></div></a>
+      <div class="search"><span>🔍</span><input type="text" id="searchInput" placeholder="ابحث عن ملف، وصف، أو ناشر..." /></div>
+      <div class="nav-actions" id="navActions"></div>
+    </div>
+  </header>
+  <main>
+    <section class="top-bar">
+      <div><h2>مكتبة الملفات</h2><p>سجّل دخولك بحساب Google لتحميل الملفات، الإعجاب، التعليق، أو رفع ملفاتك.</p></div>
+      <div class="metrics">
+        <div class="metric"><strong id="mFiles">0</strong><span>الملفات</span></div>
+        <div class="metric"><strong id="mDownloads">0</strong><span>التحميلات</span></div>
+        <div class="metric"><strong id="mLikes">0</strong><span>الإعجابات</span></div>
+        <div class="metric"><strong id="mUsers">0</strong><span>الحسابات</span></div>
+      </div>
+    </section>
+    <div class="filters">
+      <div class="cats" id="catFilters">
+        <button class="cat active" data-cat="الكل">الكل</button>
+        <button class="cat" data-cat="برامج وأدوات">برامج وأدوات</button>
+        <button class="cat" data-cat="سكربتات وأكواد">سكربتات وأكواد</button>
+        <button class="cat" data-cat="ملفات ألعاب">ملفات ألعاب</button>
+        <button class="cat" data-cat="تصاميم وصور">تصاميم وصور</button>
+        <button class="cat" data-cat="مستندات">مستندات</button>
+        <button class="cat" data-cat="أخرى">أخرى</button>
+      </div>
+      <select id="sortSelect">
+        <option value="newest">الأحدث</option>
+        <option value="downloads">الأكثر تحميلاً</option>
+        <option value="likes">الأكثر إعجاباً</option>
+        <option value="name">الاسم</option>
+      </select>
+    </div>
+    <section class="grid" id="filesGrid"></section>
+  </main>
+
+  <!-- Auth Modal -->
+  <div class="overlay" id="authModal">
+    <div class="modal">
+      <div class="modal-head"><h3>تسجيل الدخول إلى FA</h3><button class="btn" data-close="authModal">✕</button></div>
+      <div id="authStep1">
+        <button class="btn-google" id="googleRealBtn">المتابعة عبر Google (حقيقي)</button>
+        <div id="localEmailBox" style="display:none; margin-top:12px;">
+          <div class="field"><label>بريد Google (وضع تجريبي محلي)</label><input type="email" id="googleEmail" placeholder="name@gmail.com" /></div>
+          <button class="btn btn-primary" style="width:100%; justify-content:center;" id="localNextBtn">متابعة</button>
+        </div>
+        <p class="mode-note" id="authNote"></p>
+      </div>
+      <div id="authStep2" style="display:none;">
+        <div class="field"><label>اختر اسم مستخدم (فريد)</label><input type="text" id="usernameInput" placeholder="مثال: Ali_Dev" /></div>
+        <div class="field" id="ownerPassField" style="display:none;"><label>كلمة مرور الأونر</label><input type="password" id="ownerPassInput" placeholder="أدخل كلمة المرور" /></div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary" id="registerBtn" style="flex:1; justify-content:center;">حفظ الحساب</button>
+          <button class="btn" id="backAuthBtn">رجوع</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Modal -->
+  <div class="overlay" id="uploadModal">
+    <div class="modal">
+      <div class="modal-head"><h3>رفع ملف جديد</h3><button class="btn" data-close="uploadModal">✕</button></div>
+      <form id="uploadForm">
+        <div class="field"><label>عنوان الملف *</label><input type="text" id="upTitle" required /></div>
+        <div class="field"><label>التصنيف *</label><select id="upCategory"><option value="برامج وأدوات">برامج وأدوات</option><option value="سكربتات وأكواد">سكربتات وأكواد</option><option value="ملفات ألعاب">ملفات ألعاب</option><option value="تصاميم وصور">تصاميم وصور</option><option value="مستندات">مستندات</option><option value="أخرى">أخرى</option></select></div>
+        <div class="field"><label>الوصف *</label><textarea id="upDesc" required></textarea></div>
+        <div class="field"><div class="drop" id="fileDropText" onclick="document.getElementById('upFile').click()">اختيار ملف من الجهاز</div><input type="file" id="upFile" hidden required /></div>
+        <div class="field"><div class="drop" id="imgDropText" onclick="document.getElementById('upImage').click()">اختيار صورة غلاف (اختياري)</div><input type="file" id="upImage" accept="image/*" hidden /><img id="imgPreview" class="preview" alt="معاينة" /></div>
+        <div style="display:flex; gap:8px;"><button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">نشر الملف</button><button type="button" class="btn" data-close="uploadModal">إلغاء</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="overlay" id="detailModal"><div class="modal lg"><div class="modal-head"><h3 id="detailTitle">تفاصيل الملف</h3><button class="btn" data-close="detailModal">✕</button></div><div id="detailBody"></div></div></div>
+  <div class="overlay" id="reportModal"><div class="modal"><div class="modal-head"><h3 id="reportTitle">إرسال بلاغ</h3><button class="btn" data-close="reportModal">✕</button></div><form id="reportForm"><p id="reportTarget" style="font-size:0.86rem; color:var(--muted); margin-bottom:10px;"></p><div class="field"><label>سبب البلاغ (اختياري)</label><textarea id="reportReason"></textarea></div><div style="display:flex; gap:8px;"><button type="submit" class="btn btn-danger" style="flex:1; justify-content:center;">إرسال البلاغ</button><button type="button" class="btn" data-close="reportModal">إلغاء</button></div></form></div></div>
+  <div class="overlay" id="staffModal"><div class="modal lg"><div class="modal-head"><h3 id="staffHeading">لوحة الإدارة</h3><button class="btn" data-close="staffModal">✕</button></div><div class="tabs" id="staffTabs"></div><div id="staffBody"></div></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    const OWNER_USER = 'ALHARS991';
+    const OWNER_PASS = 'alhars999';
+
+    // ضع إعدادات مشروعك هنا لتفعيل Google Auth + Firestore الحقيقي:
+    const FIREBASE_CONFIG = null; // مثال: { apiKey: "...", authDomain: "...", projectId: "..." }
+
+    let useCloud = false;
+    let auth = null, db = null, googleProvider = null, fs = null;
+
+    const KEYS = {
+      files: 'FA_REAL_FILES_V3', users: 'FA_REAL_USERS_V3',
+      fileReports: 'FA_REAL_FILE_REPORTS_V3', commentReports: 'FA_REAL_COMMENT_REPORTS_V3',
+      settings: 'FA_REAL_SETTINGS_V3', session: 'FA_REAL_SESSION_V3'
+    };
+
+    const localRead = (k, f) => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : f; } catch { return f; } };
+    const localWrite = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+
+    let files = localRead(KEYS.files, []);
+    let users = localRead(KEYS.users, []);
+    let fileReports = localRead(KEYS.fileReports, []);
+    let commentReports = localRead(KEYS.commentReports, []);
+    let settings = localRead(KEYS.settings, { maintenance: false, announcement: '' });
+    let pendingGoogle = null; // { uid, email }
+    let pendingImage = '';
+    let currentCat = 'الكل';
+    let activeDetailId = '';
+    let reportCtx = null;
+    let currentStaffTab = 'fileReports';
+
+    function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(window._t); window._t = setTimeout(() => el.classList.remove('show'), 2800); }
+    function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function fmtSize(b) { if (!b) return '0 B'; const u=['B','KB','MB','GB']; const i=Math.floor(Math.log(b)/Math.log(1024)); return (b/Math.pow(1024,i)).toFixed(1)+' '+u[i]; }
+    function fmtDate(ts) { return new Date(ts).toLocaleDateString('ar-OM', { year:'numeric', month:'short', day:'numeric' }); }
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function me() {
+      if (useCloud) {
+        const cur = auth?.currentUser;
+        if (!cur) return null;
+        return users.find(u => u.uid === cur.uid) || null;
+      }
+      const sid = localStorage.getItem(KEYS.session);
+      return users.find(u => u.uid === sid) || null;
+    }
+
+    function isOwner() { const u = me(); return !!(u && u.role === 'owner'); }
+    function isAdmin() { const u = me(); return !!(u && (u.role === 'owner' || u.role === 'admin')); }
+
+    function canAct() {
+      const u = me();
+      if (!u) { openAuth(); toast('سجّل دخولك بحساب Google أولاً.'); return false; }
+      if (u.banned) { toast('هذا الحساب محظور.'); return false; }
+      if (settings.maintenance && !isOwner()) { toast('المنصة في وضع الصيانة حالياً.'); return false; }
+      return true;
+    }
+
+    function roleBadges(username) {
+      const u = users.find(x => x.username === username);
+      if (!u) return '';
+      let h = '';
+      if (u.role === 'owner') h += ' <span class="role-badge role-owner">أونر</span>';
+      else if (u.role === 'admin') h += ' <span class="role-badge role-admin">أدمن</span>';
+      if (u.verified && u.role === 'user') h += ' <span class="role-badge role-verified">موثق</span>';
+      if (u.banned) h += ' <span class="role-badge role-banned">محظور</span>';
+      return h;
+    }
+
+    async function syncSave(collectionName, docId, data) {
+      localWrite(KEYS.files, files); localWrite(KEYS.users, users);
+      localWrite(KEYS.fileReports, fileReports); localWrite(KEYS.commentReports, commentReports);
+      localWrite(KEYS.settings, settings);
+      if (useCloud && fs && db) {
+        await fs.setDoc(fs.doc(db, collectionName, docId), data, { merge: true });
+      }
+    }
+
+    async function syncDelete(collectionName, docId) {
+      if (useCloud && fs && db) {
+        await fs.deleteDoc(fs.doc(db, collectionName, docId));
+      }
+    }
+
+    function renderAll() {
+      const bar = document.getElementById('announceBar');
+      if (settings.announcement?.trim()) { document.getElementById('announceText').textContent = settings.announcement.trim(); bar.classList.add('show'); }
+      else bar.classList.remove('show');
+
+      const u = me();
+      const totalReports = fileReports.length + commentReports.length;
+      document.getElementById('navActions').innerHTML = !u
+        ? `<button class="btn" id="hdrAuthBtn">دخول Google</button><button class="btn btn-primary" id="hdrUpBtn">رفع ملف</button>`
+        : `${isAdmin() ? `<button class="btn btn-staff" id="hdrStaffBtn">الإدارة (${totalReports})</button>` : ''}
+           <button class="btn btn-primary" id="hdrUpBtn">رفع ملف</button>
+           <span class="user-chip">${esc(u.username)}${roleBadges(u.username)}</span>
+           <button class="btn" id="hdrOutBtn">خروج</button>`;
+
+      document.getElementById('hdrAuthBtn')?.addEventListener('click', openAuth);
+      document.getElementById('hdrUpBtn')?.addEventListener('click', () => { if (canAct()) openModal('uploadModal'); });
+      document.getElementById('hdrStaffBtn')?.addEventListener('click', openStaff);
+      document.getElementById('hdrOutBtn')?.addEventListener('click', logout);
+
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const sort = document.getElementById('sortSelect').value;
+      const list = files.filter(f => (currentCat === 'الكل' || f.category === currentCat) &&
+        (!q || f.title.toLowerCase().includes(q) || f.desc.toLowerCase().includes(q) || f.author.toLowerCase().includes(q) || f.fileName.toLowerCase().includes(q)))
+        .sort((a,b) => (!!b.pinned !== !!a.pinned) ? (b.pinned?1:-1) : sort==='downloads'?(b.downloads||0)-(a.downloads||0) : sort==='likes'?(b.likes?.length||0)-(a.likes?.length||0) : sort==='name'?a.title.localeCompare(b.title,'ar') : b.createdAt-a.createdAt);
+
+      document.getElementById('mFiles').textContent = files.length;
+      document.getElementById('mDownloads').textContent = files.reduce((s,f)=>s+(f.downloads||0),0);
+      document.getElementById('mLikes').textContent = files.reduce((s,f)=>s+(f.likes?.length||0),0);
+      document.getElementById('mUsers').textContent = users.length;
+
+      const grid = document.getElementById('filesGrid');
+      if (!list.length) { grid.innerHTML = `<div class="empty"><h3>لا توجد ملفات منشورة بعد</h3></div>`; return; }
+
+      grid.innerHTML = list.map(f => {
+        const likes = f.likes || [], comments = f.comments || [], liked = u && likes.includes(u.uid);
+        return `
+          <article class="card ${f.pinned?'pinned':''}">
+            <div class="thumb" data-detail="${f.id}">${f.image?`<img src="${f.image}" alt="${esc(f.title)}" />`:`<span style="color:var(--muted);font-size:.85rem;">${esc(f.fileExt)}</span>`}<span class="thumb-cat">${esc(f.category)}</span><span class="thumb-ext">${esc(f.fileExt)}</span>${f.pinned?'<span class="thumb-pin">مثبّت</span>':''}</div>
+            <div class="card-body" data-detail="${f.id}"><div class="card-title">${esc(f.title)}</div><div class="card-desc">${esc(f.desc)}</div><div class="card-foot"><span>${esc(f.author)}${roleBadges(f.author)}</span><span>${f.downloads||0} تحميل • ${likes.length} إعجاب • ${comments.length} تعليق</span></div></div>
+            <div class="card-actions">
+              <button class="btn btn-primary btn-dl" data-dl="${f.id}">تحميل</button>
+              <button class="btn" style="${liked?'border-color:var(--accent);color:#93c5fd;':''}" data-like="${f.id}">♥ ${likes.length}</button>
+              <button class="btn" data-rep="${f.id}">بلاغ</button>
+              ${isOwner()?`<button class="btn btn-danger" data-del="${f.id}">حذف</button>`:''}
+            </div>
+          </article>`;
+      }).join('');
+
+      grid.querySelectorAll('[data-detail]').forEach(el => el.addEventListener('click', () => openDetail(el.dataset.detail)));
+      grid.querySelectorAll('[data-dl]').forEach(el => el.addEventListener('click', () => downloadFile(el.dataset.dl)));
+      grid.querySelectorAll('[data-like]').forEach(el => el.addEventListener('click', () => toggleLike(el.dataset.like)));
+      grid.querySelectorAll('[data-rep]').forEach(el => el.addEventListener('click', () => { const f=files.find(x=>x.id===el.dataset.rep); if(f) openReport('file',f.id,null,f.title); }));
+      grid.querySelectorAll('[data-del]').forEach(el => el.addEventListener('click', () => ownerDeleteFile(el.dataset.del)));
+    }
+
+    function openAuth() {
+      document.getElementById('authStep1').style.display = 'block';
+      document.getElementById('authStep2').style.display = 'none';
+      document.getElementById('localEmailBox').style.display = useCloud ? 'none' : 'block';
+      document.getElementById('authNote').textContent = useCloud
+        ? 'الدخول محمي بحساب Google الحقيقي عبر Firebase.'
+        : 'وضع تجريبي محلي (أضف FIREBASE_CONFIG لتفعيل دخول Google الحقيقي والمزامنة للجميع).';
+      openModal('authModal');
+    }
+
+    async function afterGoogleVerified(uid, email) {
+      const existing = users.find(u => u.uid === uid || (email && u.email === email));
+      if (existing) {
+        if (existing.banned) { toast('هذا الحساب محظور.'); return; }
+        localStorage.setItem(KEYS.session, existing.uid);
+        closeModal('authModal'); renderAll(); toast(`مرحباً ${existing.username}`); return;
+      }
+      pendingGoogle = { uid, email: (email || '').toLowerCase() };
+      document.getElementById('authStep1').style.display = 'none';
+      document.getElementById('authStep2').style.display = 'block';
+      document.getElementById('ownerPassField').style.display = 'none';
+    }
+
+    document.getElementById('googleRealBtn').addEventListener('click', async () => {
+      if (!useCloud) { document.getElementById('localEmailBox').style.display = 'block'; return; }
+      try {
+        const res = await fs.signInWithPopup(auth, googleProvider);
+        await afterGoogleVerified(res.user.uid, res.user.email);
+      } catch (e) { toast('تعذر تسجيل الدخول عبر Google.'); }
+    });
+
+    document.getElementById('localNextBtn').addEventListener('click', async () => {
+      const email = document.getElementById('googleEmail').value.trim().toLowerCase();
+      if (!email || !email.includes('@')) { toast('أدخل بريد Google صحيح.'); return; }
+      await afterGoogleVerified('local-' + btoa(email).slice(0,16), email);
+    });
+
+    document.getElementById('usernameInput').addEventListener('input', e => {
+      document.getElementById('ownerPassField').style.display = e.target.value.trim() === OWNER_USER ? 'block' : 'none';
+    });
+    document.getElementById('backAuthBtn').addEventListener('click', () => {
+      document.getElementById('authStep2').style.display = 'none'; document.getElementById('authStep1').style.display = 'block';
+    });
+
+    document.getElementById('registerBtn').addEventListener('click', async () => {
+      const username = document.getElementById('usernameInput').value.trim();
+      if (username.length < 3) { toast('اسم المستخدم 3 أحرف على الأقل.'); return; }
+      const lower = username.toLowerCase();
+      if (users.some(u => u.username.toLowerCase() === lower)) { toast('اسم المستخدم مستخدم بالفعل.'); return; }
+
+      let role = 'user';
+      if (username === OWNER_USER) {
+        if (document.getElementById('ownerPassInput').value !== OWNER_PASS) { toast('كلمة مرور الأونر غير صحيحة.'); return; }
+        const ownerExists = users.some(u => u.role === 'owner');
+        if (ownerExists) { toast('حساب الأونر محجوز بالفعل.'); return; }
+        role = 'owner';
+      }
+
+      const newUser = { uid: pendingGoogle.uid, email: pendingGoogle.email, username, role, verified: role === 'owner', banned: false, createdAt: Date.now() };
+      if (useCloud && fs && db) {
+        await fs.runTransaction(db, async tx => {
+          const unameRef = fs.doc(db, 'usernames', lower);
+          const unameSnap = await tx.get(unameRef);
+          if (unameSnap.exists()) throw new Error('TAKEN');
+          tx.set(unameRef, { uid: newUser.uid, username });
+          tx.set(fs.doc(db, 'users', newUser.uid), newUser);
+        }).catch(err => { if (err.message === 'TAKEN') toast('اسم المستخدم مستخدم بالفعل.'); });
+      } else {
+        users.push(newUser);
+        localStorage.setItem(KEYS.session, newUser.uid);
+        localWrite(KEYS.users, users);
+      }
+      closeModal('authModal'); renderAll(); toast('تم حفظ الحساب بنجاح.');
+    });
+
+    async function logout() {
+      if (useCloud && auth) await fs.signOut(auth);
+      localStorage.removeItem(KEYS.session);
+      renderAll();
+    }
+
+    async function downloadFile(id) {
+      if (!canAct()) return;
+      const f = files.find(x => x.id === id); if (!f) return;
+      const a = document.createElement('a'); a.href = f.dataUrl; a.download = f.fileName; document.body.appendChild(a); a.click(); a.remove();
+      f.downloads = (f.downloads || 0) + 1;
+      await syncSave('files', f.id, { downloads: f.downloads });
+      renderAll();
+      if (activeDetailId === id && document.getElementById('detailModal').classList.contains('open')) openDetail(id);
+    }
+
+    async function toggleLike(id) {
+      if (!canAct()) return;
+      const u = me(), f = files.find(x => x.id === id); if (!f) return;
+      f.likes = f.likes || [];
+      const i = f.likes.indexOf(u.uid);
+      if (i === -1) f.likes.push(u.uid); else f.likes.splice(i, 1);
+      await syncSave('files', f.id, { likes: f.likes });
+      renderAll();
+      if (activeDetailId === id && document.getElementById('detailModal').classList.contains('open')) openDetail(id);
+    }
+
+    function openDetail(id) {
+      const f = files.find(x => x.id === id); if (!f) return;
+      activeDetailId = id;
+      const u = me(), likes = f.likes || [], liked = u && likes.includes(u.uid), comments = f.comments || [];
+      document.getElementById('detailTitle').textContent = f.title;
+      document.getElementById('detailBody').innerHTML = `
+        ${f.image?`<img class="detail-img" src="${f.image}" alt="${esc(f.title)}" />`:''}
+        <p style="white-space:pre-wrap;">${esc(f.desc)}</p>
+        <div class="stats-row">
+          <div class="stat-box"><strong>${f.downloads||0}</strong><span>التحميلات</span></div>
+          <div class="stat-box"><strong>${likes.length}</strong><span>الإعجابات</span></div>
+          <div class="stat-box"><strong>${comments.length}</strong><span>التعليقات</span></div>
+        </div>
+        <p style="font-size:.82rem;color:var(--muted);">الناشر: <strong>${esc(f.author)}</strong>${roleBadges(f.author)} • ${esc(f.fileName)} (${esc(f.fileSize)}) • ${fmtDate(f.createdAt)}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+          <button class="btn btn-primary" id="detDl">تحميل الملف</button>
+          <button class="btn" id="detLike">${liked?'إلغاء الإعجاب':'إعجاب'} (${likes.length})</button>
+          <button class="btn" id="detRep">إبلاغ عن الملف</button>
+          ${isOwner()?'<button class="btn btn-danger" id="detDel">حذف الملف</button>':''}
+        </div>
+        <div class="comments-box">
+          <h4 style="margin-bottom:10px;font-size:.95rem;">التعليقات (${comments.length})</h4>
+          <form id="commentForm" style="display:flex;gap:8px;margin-bottom:12px;">
+            <input type="text" id="commentInput" placeholder="اكتب تعليقاً..." style="flex:1;padding:9px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--border);color:var(--text);outline:none;" />
+            <button type="submit" class="btn btn-primary">إرسال</button>
+          </form>
+          ${comments.length ? comments.map(c => `
+            <div class="comment-item">
+              <div class="comment-top">
+                <span><strong>${esc(c.author)}</strong>${roleBadges(c.author)} • <span style="color:var(--muted);">${fmtDate(c.createdAt)}</span></span>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn" style="padding:3px 8px;font-size:.75rem;" data-crep="${c.id}">بلاغ</button>
+                  ${isAdmin()?`<button class="btn btn-danger" style="padding:3px 8px;font-size:.75rem;" data-cdel="${c.id}">حذف</button>`:''}
+                </div>
+              </div>
+              <div class="comment-text">${esc(c.text)}</div>
+            </div>
+          `).join('') : '<p style="color:var(--muted);font-size:.84rem;">لا توجد تعليقات بعد.</p>'}
+        </div>`;
+      document.getElementById('detDl').onclick = () => downloadFile(f.id);
+      document.getElementById('detLike').onclick = () => toggleLike(f.id);
+      document.getElementById('detRep').onclick = () => openReport('file', f.id, null, f.title);
+      document.getElementById('detDel')?.addEventListener('click', () => { ownerDeleteFile(f.id); closeModal('detailModal'); });
+      document.getElementById('commentForm').onsubmit = async e => {
+        e.preventDefault(); if (!canAct()) return;
+        const text = document.getElementById('commentInput').value.trim(); if (!text) return;
+        f.comments = f.comments || [];
+        f.comments.unshift({ id: 'c-'+Date.now(), author: me().username, text, createdAt: Date.now() });
+        await syncSave('files', f.id, { comments: f.comments }); renderAll(); openDetail(f.id);
+      };
+      document.querySelectorAll('[data-crep]').forEach(b => b.onclick = () => openReport('comment', f.id, b.dataset.crep, `تعليق في ${f.title}`));
+      document.querySelectorAll('[data-cdel]').forEach(b => b.onclick = () => deleteComment(f.id, b.dataset.cdel));
+      openModal('detailModal');
+    }
+
+    async function deleteComment(fileId, commentId) {
+      if (!isAdmin()) return;
+      const f = files.find(x => x.id === fileId); if (!f) return;
+      f.comments = (f.comments || []).filter(c => c.id !== commentId);
+      commentReports = commentReports.filter(r => r.commentId !== commentId);
+      await syncSave('files', f.id, { comments: f.comments }); localWrite(KEYS.commentReports, commentReports);
+      renderAll(); if (document.getElementById('detailModal').classList.contains('open')) openDetail(fileId);
+      if (document.getElementById('staffModal').classList.contains('open')) renderStaff();
+      toast('تم حذف التعليق.');
+    }
+
+    function openReport(type, fileId, commentId, label) {
+      if (!canAct()) return;
+      reportCtx = { type, fileId, commentId, label };
+      document.getElementById('reportTitle').textContent = type === 'comment' ? 'إبلاغ عن تعليق' : 'إبلاغ عن ملف';
+      document.getElementById('reportTarget').textContent = label;
+      document.getElementById('reportReason').value = '';
+      openModal('reportModal');
+    }
+
+    document.getElementById('reportForm').addEventListener('submit', async e => {
+      e.preventDefault(); if (!canAct() || !reportCtx) return;
+      const reason = document.getElementById('reportReason').value.trim() || 'بدون سبب محدد', reporter = me().username;
+      if (reportCtx.type === 'file') {
+        const f = files.find(x => x.id === reportCtx.fileId);
+        const rep = { id: 'fr-'+Date.now(), fileId: reportCtx.fileId, title: f?.title || reportCtx.label, reporter, reason, createdAt: Date.now() };
+        fileReports.unshift(rep); await syncSave('fileReports', rep.id, rep);
+      } else {
+        const f = files.find(x => x.id === reportCtx.fileId), c = (f?.comments || []).find(x => x.id === reportCtx.commentId);
+        const rep = { id: 'cr-'+Date.now(), fileId: reportCtx.fileId, commentId: reportCtx.commentId, fileTitle: f?.title||'', commentAuthor: c?.author||'', text: c?.text||'', reporter, reason, createdAt: Date.now() };
+        commentReports.unshift(rep); await syncSave('commentReports', rep.id, rep);
+      }
+      closeModal('reportModal'); renderAll(); toast('شكراً على الإبلاغ، تم إرساله إلى الإدارة.');
+    });
+
+    function openStaff() { if (!isAdmin()) return; currentStaffTab = 'fileReports'; openModal('staffModal'); renderStaff(); }
+
+    function renderStaff() {
+      const owner = isOwner();
+      document.getElementById('staffHeading').textContent = owner ? 'لوحة تحكم الأونر' : 'لوحة الإدارة (أدمن)';
+      const tabs = [{ id:'fileReports', label:`بلاغات الملفات (${fileReports.length})` }, { id:'commentReports', label:`بلاغات التعليقات (${commentReports.length})` }];
+      if (owner) tabs.push({ id:'users', label:`الحسابات (${users.length})` }, { id:'files', label:`الملفات (${files.length})` }, { id:'ownerTools', label:'إعدادات الأونر' });
+      if (!tabs.some(t => t.id === currentStaffTab)) currentStaffTab = 'fileReports';
+      document.getElementById('staffTabs').innerHTML = tabs.map(t => `<button class="tab ${currentStaffTab===t.id?'active':''}" data-tab="${t.id}">${t.label}</button>`).join('');
+      document.querySelectorAll('#staffTabs .tab').forEach(b => b.onclick = () => { currentStaffTab = b.dataset.tab; renderStaff(); });
+
+      const body = document.getElementById('staffBody');
+      if (currentStaffTab === 'fileReports') {
+        body.innerHTML = fileReports.length ? fileReports.map(r => `<div class="row-card"><div><h4>${esc(r.title)}</h4><p>المبلّغ: ${esc(r.reporter)} • السبب: ${esc(r.reason)}</p></div><div style="display:flex;gap:6px;">${owner?`<button class="btn btn-danger" data-fdel="${r.fileId}">حذف الملف</button>`:''}<button class="btn" data-fign="${r.id}">تجاهل</button></div></div>`).join('') : '<p style="color:var(--muted);">لا توجد بلاغات على الملفات.</p>';
+        body.querySelectorAll('[data-fdel]').forEach(b => b.onclick = () => ownerDeleteFile(b.dataset.fdel));
+        body.querySelectorAll('[data-fign]').forEach(b => b.onclick = async () => { fileReports = fileReports.filter(x=>x.id!==b.dataset.fign); await syncDelete('fileReports', b.dataset.fign); localWrite(KEYS.fileReports, fileReports); renderAll(); renderStaff(); });
+      } else if (currentStaffTab === 'commentReports') {
+        body.innerHTML = commentReports.length ? commentReports.map(r => `<div class="row-card"><div><h4>تعليق ${esc(r.commentAuthor)} في "${esc(r.fileTitle)}"</h4><p>"${esc(r.text)}" • السبب: ${esc(r.reason)}</p></div><div style="display:flex;gap:6px;"><button class="btn btn-danger" data-cdel2="${r.fileId}|${r.commentId}">حذف التعليق</button><button class="btn" data-cign="${r.id}">تجاهل</button></div></div>`).join('') : '<p style="color:var(--muted);">لا توجد بلاغات على التعليقات.</p>';
+        body.querySelectorAll('[data-cdel2]').forEach(b => b.onclick = () => { const [fid,cid]=b.dataset.cdel2.split('|'); deleteComment(fid,cid); });
+        body.querySelectorAll('[data-cign]').forEach(b => b.onclick = async () => { commentReports = commentReports.filter(x=>x.id!==b.dataset.cign); await syncDelete('commentReports', b.dataset.cign); localWrite(KEYS.commentReports, commentReports); renderAll(); renderStaff(); });
+      } else if (currentStaffTab === 'users' && owner) {
+        body.innerHTML = users.map(u => `<div class="row-card"><div><h4>${esc(u.username)}${roleBadges(u.username)}</h4><p>${esc(u.email)} • ${fmtDate(u.createdAt)}</p></div>${u.role==='owner'?'':`<div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-staff" data-adm="${u.uid}">${u.role==='admin'?'سحب الأدمن':'تعيين أدمن'}</button><button class="btn" data-ver="${u.uid}">${u.verified?'إلغاء التوثيق':'توثيق'}</button><button class="btn btn-danger" data-ban="${u.uid}">${u.banned?'فك الحظر':'حظر'}</button></div>`}</div>`).join('');
+        body.querySelectorAll('[data-adm]').forEach(b => b.onclick = async () => { const u=users.find(x=>x.uid===b.dataset.adm); if(!u)return; u.role=u.role==='admin'?'user':'admin'; await syncSave('users',u.uid,{role:u.role}); renderAll(); renderStaff(); });
+        body.querySelectorAll('[data-ver]').forEach(b => b.onclick = async () => { const u=users.find(x=>x.uid===b.dataset.ver); if(!u)return; u.verified=!u.verified; await syncSave('users',u.uid,{verified:u.verified}); renderAll(); renderStaff(); });
+        body.querySelectorAll('[data-ban]').forEach(b => b.onclick = async () => { const u=users.find(x=>x.uid===b.dataset.ban); if(!u)return; u.banned=!u.banned; await syncSave('users',u.uid,{banned:u.banned}); renderAll(); renderStaff(); });
+      } else if (currentStaffTab === 'files' && owner) {
+        body.innerHTML = files.map(f => `<div class="row-card"><div><h4>${esc(f.title)}</h4><p>الناشر: ${esc(f.author)} • ${f.downloads||0} تحميل • ${f.likes?.length||0} إعجاب</p></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn" data-pin="${f.id}">${f.pinned?'إلغاء التثبيت':'تثبيت'}</button><button class="btn" data-rst="${f.id}">تصفير</button><button class="btn btn-danger" data-fdel2="${f.id}">حذف</button></div></div>`).join('');
+        body.querySelectorAll('[data-pin]').forEach(b => b.onclick = async () => { const f=files.find(x=>x.id===b.dataset.pin); if(!f)return; f.pinned=!f.pinned; await syncSave('files',f.id,{pinned:f.pinned}); renderAll(); renderStaff(); });
+        body.querySelectorAll('[data-rst]').forEach(b => b.onclick = async () => { const f=files.find(x=>x.id===b.dataset.rst); if(!f)return; f.downloads=0; f.likes=[]; await syncSave('files',f.id,{downloads:0,likes:[]}); renderAll(); renderStaff(); });
+        body.querySelectorAll('[data-fdel2]').forEach(b => b.onclick = () => ownerDeleteFile(b.dataset.fdel2));
+      } else if (currentStaffTab === 'ownerTools' && owner) {
+        body.innerHTML = `
+          <div class="row-card"><div><h4>وضع الصيانة</h4><p>إيقاف الرفع والتحميل والتفاعل مؤقتاً.</p></div><button class="btn ${settings.maintenance?'btn-danger':'btn-staff'}" id="maintBtn">${settings.maintenance?'إيقاف الصيانة':'تفعيل الصيانة'}</button></div>
+          <div class="field"><label>إعلان عام</label><input type="text" id="annInput" value="${esc(settings.announcement||'')}" /></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"><button class="btn btn-primary" id="annSave">حفظ الإعلان</button><button class="btn" id="annClear">إخفاء</button></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn" id="expBtn">تصدير JSON</button><button class="btn" id="impBtn">استيراد JSON</button><input type="file" id="impFile" accept="application/json" hidden /></div>`;
+        document.getElementById('maintBtn').onclick = async () => { settings.maintenance=!settings.maintenance; await syncSave('settings','global',settings); renderAll(); renderStaff(); };
+        document.getElementById('annSave').onclick = async () => { settings.announcement=document.getElementById('annInput').value; await syncSave('settings','global',settings); renderAll(); toast('تم حفظ الإعلان.'); };
+        document.getElementById('annClear').onclick = async () => { settings.announcement=''; await syncSave('settings','global',settings); renderAll(); renderStaff(); };
+        document.getElementById('expBtn').onclick = () => { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify({files,users,fileReports,commentReports,settings},null,2)],{type:'application/json'})); a.download='FA-backup.json'; a.click(); };
+        document.getElementById('impBtn').onclick = () => document.getElementById('impFile').click();
+        document.getElementById('impFile').onchange = async e => {
+          const file=e.target.files[0]; if(!file)return;
+          const d=JSON.parse(await file.text());
+          if(Array.isArray(d.files)) files=d.files; if(Array.isArray(d.users)) users=d.users;
+          if(Array.isArray(d.fileReports)) fileReports=d.fileReports; if(Array.isArray(d.commentReports)) commentReports=d.commentReports;
+          if(d.settings) settings=d.settings;
+          localWrite(KEYS.files,files); localWrite(KEYS.users,users); localWrite(KEYS.fileReports,fileReports); localWrite(KEYS.commentReports,commentReports); localWrite(KEYS.settings,settings);
+          renderAll(); renderStaff(); toast('تم الاستيراد.');
+        };
+      }
+    }
+
+    async function ownerDeleteFile(id) {
+      if (!isOwner()) { toast('الحذف متاح للأونر فقط.'); return; }
+      if (!confirm('حذف هذا الملف نهائياً؟')) return;
+      files = files.filter(f => f.id !== id);
+      fileReports = fileReports.filter(r => r.fileId !== id);
+      commentReports = commentReports.filter(r => r.fileId !== id);
+      await syncDelete('files', id);
+      localWrite(KEYS.files, files); localWrite(KEYS.fileReports, fileReports); localWrite(KEYS.commentReports, commentReports);
+      renderAll(); if (document.getElementById('staffModal').classList.contains('open')) renderStaff(); toast('تم حذف الملف.');
+    }
+
+    document.getElementById('upFile').addEventListener('change', e => { const f=e.target.files[0]; document.getElementById('fileDropText').textContent=f?`${f.name} (${fmtSize(f.size)})`:'اختيار ملف من الجهاز'; });
+    document.getElementById('upImage').addEventListener('change', e => { const img=e.target.files[0], prev=document.getElementById('imgPreview'); if(!img){pendingImage='';prev.style.display='none';return;} const r=new FileReader(); r.onload=ev=>{pendingImage=ev.target.result;prev.src=pendingImage;prev.style.display='block';}; r.readAsDataURL(img); });
+
+    document.getElementById('uploadForm').addEventListener('submit', e => {
+      e.preventDefault(); if (!canAct()) return;
+      const raw = document.getElementById('upFile').files[0]; if (!raw) return;
+      const r = new FileReader();
+      r.onload = async ev => {
+        const ext = raw.name.includes('.') ? raw.name.split('.').pop().toUpperCase().slice(0,6) : 'FILE';
+        const item = { id:'f-'+Date.now(), title:document.getElementById('upTitle').value.trim(), category:document.getElementById('upCategory').value, desc:document.getElementById('upDesc').value.trim(), author:me().username, authorUid:me().uid, fileName:raw.name, fileExt:ext, fileSize:fmtSize(raw.size), downloads:0, likes:[], comments:[], pinned:false, createdAt:Date.now(), image:pendingImage, dataUrl:ev.target.result };
+        files.unshift(item);
+        if (localWrite(KEYS.files, files)) {
+          await syncSave('files', item.id, item);
+          document.getElementById('uploadForm').reset(); pendingImage=''; document.getElementById('imgPreview').style.display='none'; document.getElementById('fileDropText').textContent='اختيار ملف من الجهاز';
+          closeModal('uploadModal'); renderAll(); toast('تم نشر الملف.');
+        } else files.shift();
+      };
+      r.readAsDataURL(raw);
+    });
+
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+    document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', e => { if (e.target===o) o.classList.remove('open'); }));
+    document.getElementById('catFilters').addEventListener('click', e => { if(!e.target.classList.contains('cat'))return; document.querySelectorAll('.cat').forEach(b=>b.classList.remove('active')); e.target.classList.add('active'); currentCat=e.target.dataset.cat; renderAll(); });
+    document.getElementById('searchInput').addEventListener('input', renderAll);
+    document.getElementById('sortSelect').addEventListener('change', renderAll);
+
+    if (FIREBASE_CONFIG?.apiKey) {
+      const [{ initializeApp }, authMod, dbMod] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
+        import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+      ]);
+      const app = initializeApp(FIREBASE_CONFIG);
+      auth = authMod.getAuth(app);
+      googleProvider = new authMod.GoogleAuthProvider();
+      db = dbMod.getFirestore(app);
+      fs = { ...authMod, ...dbMod };
+      useCloud = true;
+      document.getElementById('modeLabel').textContent = 'متصل بـ Firebase (مزامنة حقيقية)';
+
+      dbMod.onSnapshot(dbMod.collection(db, 'files'), snap => { files = snap.docs.map(d => d.data()); renderAll(); });
+      dbMod.onSnapshot(dbMod.collection(db, 'users'), snap => { users = snap.docs.map(d => d.data()); renderAll(); });
+      dbMod.onSnapshot(dbMod.collection(db, 'fileReports'), snap => { fileReports = snap.docs.map(d => d.data()); renderAll(); });
+      dbMod.onSnapshot(dbMod.collection(db, 'commentReports'), snap => { commentReports = snap.docs.map(d => d.data()); renderAll(); });
+      dbMod.onSnapshot(dbMod.doc(db, 'settings', 'global'), snap => { if (snap.exists()) { settings = snap.data(); renderAll(); } });
+      authMod.onAuthStateChanged(auth, () => renderAll());
+    } else {
+      document.getElementById('modeLabel').textContent = 'وضع محلي (جاهز لربط Firebase)';
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
